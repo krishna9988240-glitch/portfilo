@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bhavesh Kumar — Creative Technologist Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #070913;
+    --surface: #0f1322;
+    --surface-2: #171d33;
+    --surface-3: #222a47;
+    --text: #f0f3ff;
+    --muted: #8c96c6;
+    --accent-blue: #3b82f6;
+    --accent-purple: #a855f7;
+    --accent-cyan: #06b6d4;
+    --accent-pink: #ec4899;
+    --glow-blue: rgba(59, 130, 246, 0.35);
+    --glow-purple: rgba(168, 85, 247, 0.35);
+    --line: rgba(140, 150, 198, 0.15);
+    --font-display: 'Bebas Neue', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    line-height: 1.6;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  ::selection { background: var(--accent-purple); color: #fff; }
+  a { color: inherit; text-decoration: none; }
+
+  /* Canvas background for floating 3D colorful shapes */
+  #bg-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .noise {
+    position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: .03;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .content-wrapper { position: relative; z-index: 2; }
+
+  /* ---------- NAV ---------- */
+  header {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(7, 9, 19, 0.82);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+
+  nav {
+    max-width: 1200px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 32px;
+  }
+
+  .logo {
+    font-family: var(--font-mono);
+    font-weight: 600; font-size: 15px;
+    letter-spacing: .04em;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .logo span {
+    background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+
+  .nav-right { display: flex; align-items: center; gap: 28px; }
+
+  .nav-link {
+    font-family: var(--font-mono); font-size: 13px; letter-spacing: .06em;
+    color: var(--muted); background: none; border: none; cursor: pointer;
+    position: relative; padding: 4px 0; transition: color .25s ease;
+  }
+  .nav-link:hover { color: var(--text); }
+  .nav-link::after {
+    content: ""; position: absolute; left: 0; bottom: -2px; width: 0; height: 2px;
+    background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple));
+    transition: width .25s ease;
+  }
+  .nav-link:hover::after { width: 100%; }
+
+  .btn-connect {
+    font-family: var(--font-mono); font-size: 13px; letter-spacing: .05em;
+    padding: 9px 20px; border-radius: 999px;
+    border: 1px solid transparent;
+    background: linear-gradient(var(--bg), var(--bg)) padding-box,
+                linear-gradient(135deg, var(--accent-blue), var(--accent-purple)) border-box;
+    color: var(--text); cursor: pointer; transition: all .3s ease;
+  }
+  .btn-connect:hover {
+    box-shadow: 0 0 25px var(--glow-purple);
+    transform: translateY(-2px);
+  }
+
+  /* Timeline Bar */
+  .timeline {
+    display: flex; align-items: center; gap: 12px;
+    padding: 0 32px 10px 32px; max-width: 1200px; margin: 0 auto;
+  }
+  .timeline-track {
+    position: relative; flex: 1; height: 3px; background: var(--surface-2);
+    border-radius: 2px; overflow: visible;
+  }
+  .timeline-fill {
+    position: absolute; left: 0; top: 0; height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple), var(--accent-pink));
+    border-radius: 2px;
+  }
+  .timeline-playhead {
+    position: absolute; top: 50%; left: 0%; width: 11px; height: 11px;
+    background: #fff; border-radius: 50%; transform: translate(-50%, -50%);
+    box-shadow: 0 0 12px var(--accent-purple);
+  }
+  .timeline-code {
+    font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+    letter-spacing: .06em; min-width: 80px; text-align: right;
+  }
+
+  /* ---------- HERO ---------- */
+  #home {
+    max-width: 1200px; margin: 0 auto;
+    padding: 70px 32px 40px;
+    display: grid; grid-template-columns: 1.15fr 0.85fr;
+    gap: 40px; align-items: center;
+  }
+
+  .eyebrow {
+    font-family: var(--font-mono); font-size: 13px; letter-spacing: .14em;
+    color: var(--accent-cyan); display: flex; align-items: center; gap: 10px;
+    margin-bottom: 18px; text-transform: uppercase;
+  }
+  .eyebrow::before {
+    content: ""; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent-cyan); box-shadow: 0 0 10px var(--accent-cyan);
+    animation: blink 1.8s infinite ease-in-out;
+  }
+  @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:.25;} }
+
+  .hero-name {
+    font-family: var(--font-display);
+    font-size: clamp(64px, 9.5vw, 128px);
+    line-height: .92; letter-spacing: .01em; text-transform: uppercase;
+    background: linear-gradient(135deg, #ffffff 20%, #a855f7 50%, #3b82f6 80%);
+    background-size: 200% 200%;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: gradientShift 8s ease infinite;
+  }
+  @keyframes gradientShift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  .roles-badges {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; margin-bottom: 18px;
+  }
+  .role-badge {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em;
+    padding: 4px 12px; border-radius: 4px;
+    background: var(--surface-2); border: 1px solid var(--line);
+    color: var(--text);
+  }
+
+  .hero-tagline {
+    font-size: 16px; color: var(--muted); max-width: 500px; line-height: 1.7;
+  }
+  .hero-tagline b { color: var(--text); font-weight: 600; }
+
+  /* About Box */
+  #about {
+    margin-top: 36px; padding-top: 28px;
+    border-top: 1px solid var(--line); max-width: 620px;
+  }
+  #about h2 {
+    font-family: var(--font-mono); font-size: 12px; letter-spacing: .14em;
+    color: var(--accent-purple); text-transform: uppercase; margin-bottom: 12px;
+  }
+  #about p { color: #d0d7f2; font-size: 15px; line-height: 1.8; }
+
+  /* Visual Cards Frame */
+  .frames { position: relative; height: 500px; }
+  .frame-card {
+    position: absolute; width: 85%;
+    background: linear-gradient(145deg, var(--surface-2), var(--surface));
+    border: 1px solid var(--line); border-radius: 12px;
+    padding: 24px; backdrop-filter: blur(8px);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    transition: transform .4s ease, box-shadow .4s ease, border-color .4s ease;
+  }
+  .frame-card:hover {
+    transform: translateY(-8px) scale(1.02) !important;
+    border-color: var(--accent-purple);
+    box-shadow: 0 25px 60px var(--glow-purple);
+  }
+  .frame-card h3 {
+    font-family: var(--font-display); font-size: 28px; letter-spacing: .02em;
+    background: linear-gradient(90deg, #fff, var(--muted));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .frame-card p { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+  .card-1 { top: 20px; right: 0; z-index: 3; transform: rotate(2deg); }
+  .card-2 { top: 160px; right: 40px; z-index: 2; transform: rotate(-4deg); }
+  .card-3 { top: 300px; right: 10px; z-index: 1; transform: rotate(3deg); }
+
+  /* ---------- SKILLS ---------- */
+  #skills { max-width: 1200px; margin: 0 auto; padding: 90px 32px 50px; }
+  
+  .section-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 40px; flex-wrap: wrap; gap: 12px;
+  }
+  .section-head h2 {
+    font-family: var(--font-display); font-size: clamp(38px, 5vw, 58px);
+    text-transform: uppercase; letter-spacing: .02em;
+    background: linear-gradient(90deg, #fff, var(--muted));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .section-head .subtitle {
+    font-family: var(--font-mono); font-size: 12px; color: var(--accent-cyan);
+    letter-spacing: .1em; text-transform: uppercase;
+  }
+
+  .disciplines-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 24px;
+  }
+
+  .discipline-card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 12px; padding: 28px 24px;
+    position: relative; overflow: hidden; transition: all .3s ease;
+  }
+  .discipline-card::before {
+    content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 3px;
+    background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple));
+    opacity: 0; transition: opacity .3s ease;
+  }
+  .discipline-card:hover {
+    transform: translateY(-6px); border-color: var(--surface-3);
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+  }
+  .discipline-card:hover::before { opacity: 1; }
+
+  .disc-num {
+    font-family: var(--font-mono); font-size: 12px; color: var(--accent-purple);
+    margin-bottom: 12px; display: block;
+  }
+  .disc-title {
+    font-family: var(--font-display); font-size: 32px; letter-spacing: .02em;
+    line-height: 1; margin-bottom: 6px;
+  }
+  .disc-role {
+    font-family: var(--font-mono); font-size: 12px; color: var(--accent-cyan);
+    margin-bottom: 16px; display: block;
+  }
+  .disc-desc { font-size: 13.5px; color: var(--muted); margin-bottom: 20px; line-height: 1.6; }
+
+  .tag-cloud { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag-cloud span {
+    font-family: var(--font-mono); font-size: 11px;
+    padding: 3px 8px; border-radius: 4px;
+    background: var(--surface-2); color: #d0d7f2; border: 1px solid var(--line);
+  }
+
+  /* ---------- DETAILED SECTIONS ---------- */
+  .detail-section {
+    max-width: 1200px; margin: 0 auto; padding: 40px 32px;
+  }
+  .detail-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px;
+  }
+  .detail-box {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 12px; padding: 24px;
+  }
+  .detail-box h3 {
+    font-family: var(--font-mono); font-size: 16px; color: var(--accent-blue);
+    margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
+  }
+  .detail-box ul { list-style: none; }
+  .detail-box li {
+    font-size: 14px; color: var(--muted); margin-bottom: 8px;
+    position: relative; padding-left: 18px;
+  }
+  .detail-box li::before {
+    content: "▹"; position: absolute; left: 0; color: var(--accent-purple);
+  }
+
+  /* Tools List styling */
+  .tools-flex {
+    display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px;
+  }
+  .tool-pill {
+    font-family: var(--font-mono); font-size: 12px;
+    padding: 6px 14px; border-radius: 20px;
+    background: linear-gradient(135deg, var(--surface-2), var(--surface-3));
+    border: 1px solid var(--line); color: var(--text);
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  /* Philosophy Callout */
+  .philosophy-banner {
+    max-width: 1200px; margin: 60px auto 40px; padding: 0 32px;
+  }
+  .philosophy-inner {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(168, 85, 247, 0.1));
+    border: 1px solid var(--accent-purple); border-radius: 16px;
+    padding: 36px; text-align: center; backdrop-filter: blur(10px);
+  }
+  .philosophy-inner h3 {
+    font-family: var(--font-display); font-size: 38px; margin-bottom: 12px;
+    background: linear-gradient(90deg, #fff, var(--muted));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .philosophy-inner p {
+    max-width: 700px; margin: 0 auto; color: #d0d7f2; font-size: 16px; line-height: 1.7;
+  }
+
+  /* ---------- CONTACT ---------- */
+  #contact {
+    max-width: 1200px; margin: 0 auto; padding: 80px 32px 100px;
+  }
+  .contact-card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 16px; padding: 48px 32px; text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .contact-card h2 {
+    font-family: var(--font-display); font-size: clamp(40px, 6vw, 68px);
+    line-height: 1; margin-bottom: 12px;
+  }
+  .contact-card p {
+    color: var(--muted); max-width: 550px; margin: 0 auto 32px; font-size: 15px;
+  }
+
+  .social-links {
+    display: flex; justify-content: center; flex-wrap: wrap; gap: 14px;
+  }
+  .social-btn {
+    font-family: var(--font-mono); font-size: 13px;
+    padding: 10px 20px; border-radius: 8px;
+    background: var(--surface-2); border: 1px solid var(--line);
+    color: var(--text); transition: all .3s ease;
+  }
+  .social-btn:hover {
+    background: var(--accent-purple); color: #fff;
+    border-color: var(--accent-purple);
+    box-shadow: 0 0 20px var(--glow-purple);
+    transform: translateY(-3px);
+  }
+
+  footer {
+    border-top: 1px solid var(--line);
+    padding: 24px 32px; text-align: center;
+    font-family: var(--font-mono); font-size: 12px; color: var(--muted);
+  }
+
+  @media (max-width: 868px) {
+    #home { grid-template-columns: 1fr; }
+    .frames { display: none; }
+    .nav-right { gap: 16px; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- 3D Colorful Floating Shapes Background Canvas -->
+  <canvas id="bg-canvas"></canvas>
+  <div class="noise"></div>
+
+  <div class="content-wrapper">
+
+    <!-- HEADER / NAV -->
+    <header>
+      <nav>
+        <div class="logo">BHAVESH KUMAR <span>// CT</span></div>
+        <div class="nav-right">
+          <button class="nav-link" onclick="scrollToSec('skills')">EXPERTISE</button>
+          <button class="nav-link" onclick="scrollToSec('details')">SKILLS</button>
+          <button class="nav-link" onclick="scrollToSec('contact')">CONNECT</button>
+          <button class="btn-connect" onclick="scrollToSec('contact')">Let's Build</button>
+        </div>
+      </nav>
+      <div class="timeline">
+        <div class="timeline-track">
+          <div class="timeline-fill" id="timeline-fill"></div>
+          <div class="timeline-playhead" id="timeline-playhead"></div>
+        </div>
+        <div class="timeline-code" id="timeline-time">00:00:00</div>
+      </div>
+    </header>
+
+    <!-- HERO SECTION -->
+    <section id="home">
+      <div>
+        <div class="eyebrow">Creative Technologist • Ludhiana, PB</div>
+        <h1 class="hero-name">Bhavesh<br>Kumar</h1>
+        
+        <div class="roles-badges">
+          <span class="role-badge">Video Editor</span>
+          <span class="role-badge">Graphic Designer</span>
+          <span class="role-badge">AI Engineer</span>
+          <span class="role-badge">Young Entrepreneur</span>
+        </div>
+
+        <p class="hero-tagline">
+          A student builder focused on <b>learning by building real projects</b> rather than waiting until fully ready. Merging high-impact visual storytelling with autonomous AI engineering and online business experimentation.
+        </p>
+
+        <div id="about">
+          <h2>Philosophy // 01</h2>
+          <p>
+            Bhavesh's work spans video editing, graphic design, digital business economics, and AI agent engineering. His primary focus remains on execution, continuous experimentation, and practical application.
+          </p>
+        </div>
+      </div>
+
+      <div class="frames">
+        <div class="frame-card card-1">
+          <h3>01 — Video & AMV</h3>
+          <p>Beat Sync • Motion Graphics • After Effects • Visual Storytelling</p>
+        </div>
+        <div class="frame-card card-2">
+          <h3>02 — AI Engineering</h3>
+          <p>System Prompts • RAG Systems • Autonomous Agents • Tool Use</p>
+        </div>
+        <div class="frame-card card-3">
+          <h3>03 — Graphic Design</h3>
+          <p>CTR Thumbnails • Brand Identity • Purpose-Driven UI/UX</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN DISCIPLINE CARDS -->
+    <section id="skills">
+      <div class="section-head">
+        <h2>Main Areas of Expertise</h2>
+        <span class="subtitle">Four Core Disciplines</span>
+      </div>
+
+      <div class="disciplines-grid">
+        
+        <!-- Discipline 1 -->
+        <div class="discipline-card">
+          <span class="disc-num">01 / DISCIPLINE</span>
+          <h3 class="disc-title">Video & AMV</h3>
+          <span class="disc-role">Role: The Editor</span>
+          <p class="disc-desc">
+            First and strongest skill. Focuses on music/visual synchronization, emotional pacing, and high-retention content.
+          </p>
+          <div class="tag-cloud">
+            <span>Anime AMV</span><span>Beat Sync</span><span>Motion Graphics</span><span>After Effects</span><span>Color Grading</span><span>VFX</span><span>Shorts & Reels</span>
+          </div>
+        </div>
+
+        <!-- Discipline 2 -->
+        <div class="discipline-card">
+          <span class="disc-num">02 / DISCIPLINE</span>
+          <h3 class="disc-title">Graphic Design</h3>
+          <span class="disc-role">Role: The Designer</span>
+          <p class="disc-desc">
+            Purpose-driven visual communication. Design shouldn't simply look good; it must serve a explicit function.
+          </p>
+          <div class="tag-cloud">
+            <span>CTR Thumbnails</span><span>Logo & Branding</span><span>UI/UX</span><span>Social Assets</span><span>Banners & Flyers</span><span>Visual Hierarchy</span>
+          </div>
+        </div>
+
+        <!-- Discipline 3 -->
+        <div class="discipline-card">
+          <span class="disc-num">03 / DISCIPLINE</span>
+          <h3 class="disc-title">Online Business</h3>
+          <span class="disc-role">Role: The Builder</span>
+          <p class="disc-desc">
+            Explored 3+ business models with a focus on real-world experimentation, unit economics, and traffic systems.
+          </p>
+          <div class="tag-cloud">
+            <span>Affiliate Marketing</span><span>E-Commerce</span><span>Dropshipping</span><span>Product Research</span><span>Conversions</span><span>Ad Targeting</span>
+          </div>
+        </div>
+
+        <!-- Discipline 4 -->
+        <div class="discipline-card">
+          <span class="disc-num">04 / DISCIPLINE</span>
+          <h3 class="disc-title">AI Engineering</h3>
+          <span class="disc-role">Role: The Technologist</span>
+          <p class="disc-desc">
+            2 AI agents deployed and 50+ AI tools assessed. Building autonomous workflows and context-aware systems.
+          </p>
+          <div class="tag-cloud">
+            <span>Prompt Engineering</span><span>AI Agents</span><span>LangChain</span><span>RAG Systems</span><span>Fine-tuning</span><span>Embeddings</span><span>Automations</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- DETAILED BREAKDOWN -->
+    <section id="details" class="detail-section">
+      <div class="section-head">
+        <h2>Technical Capabilities & Deep Dive</h2>
+        <span class="subtitle">Craft & Tooling</span>
+      </div>
+
+      <div class="detail-grid">
+        
+        <!-- Box 1: Video Editing -->
+        <div class="detail-box">
+          <h3><span>🎬</span> Video Editing Skills</h3>
+          <ul>
+            <li><b>Anime AMV Creation:</b> Precise cuts, beat synchronization, deliberate transitions, battle sequences & emotional pacing.</li>
+            <li><b>YouTube & Social Media:</b> Strong 3-second hooks, fast pacing, retention optimization, clear story arcs.</li>
+            <li><b>Motion Graphics & VFX:</b> Animated intros, lower thirds, particle overlays, cinematic compositing in After Effects.</li>
+            <li><b>Color Grading:</b> Dark/cinematic, anime-saturated, LUTs, manual grading, scopes.</li>
+          </ul>
+        </div>
+
+        <!-- Box 2: Graphic Design -->
+        <div class="detail-box">
+          <h3><span>🎨</span> Graphic Design Skills</h3>
+          <ul>
+            <li><b>Thumbnail Design:</b> High-CTR, scroll-stopping visuals optimized for YouTube performance.</li>
+            <li><b>Brand Identity:</b> Scalable logos, visual communication, complete brand asset kits.</li>
+            <li><b>UI/UX Design:</b> Wireframes, high-fidelity screens, user flows, visual hierarchy.</li>
+            <li><b>Graphic Design Course:</b> <i>Status: Coming Soon</i></li>
+          </ul>
+        </div>
+
+        <!-- Box 3: AI Engineering -->
+        <div class="detail-box">
+          <h3><span>⚡</span> AI Engineering & Automation</h3>
+          <ul>
+            <li><b>Prompt Engineering:</b> System prompt design, Chain-of-Thought, few-shot prompting, RAG integration.</li>
+            <li><b>AI Agent Building:</b> Autonomous agent workflows, tool calling, memory systems, LangChain, Claude & OpenAI APIs.</li>
+            <li><b>Machine Learning:</b> Model evaluation, embeddings, fine-tuning fundamentals, vector storage (Pinecone).</li>
+            <li><b>Automations:</b> Building autonomous workflows via n8n, Make.com, and Zapier to handle repetitive data tasks.</li>
+          </ul>
+        </div>
+
+        <!-- Box 4: Business Models -->
+        <div class="detail-box">
+          <h3><span>📈</span> Digital Business Models</h3>
+          <ul>
+            <li><b>Affiliate Marketing:</b> Traffic generation, commission funnels, conversion optimization.</li>
+            <li><b>E-Commerce & Dropshipping:</b> Product sourcing, supplier relationships, ad targeting, margin analysis.</li>
+            <li><b>Focus:</b> 3+ Models Explored • Starting Early • Practical Experimentation.</li>
+          </ul>
+        </div>
+
+      </div>
+
+      <!-- Tools Section -->
+      <div style="margin-top: 40px;">
+        <h3 style="font-family: var(--font-mono); font-size: 14px; color: var(--accent-purple); text-transform: uppercase; margin-bottom: 12px;">Complete Software & Tech Stack</h3>
+        
+        <div class="tools-flex">
+          <span class="tool-pill">Premiere Pro</span>
+          <span class="tool-pill">After Effects</span>
+          <span class="tool-pill">Photoshop</span>
+          <span class="tool-pill">Illustrator</span>
+          <span class="tool-pill">Figma</span>
+          <span class="tool-pill">Canva Pro</span>
+          <span class="tool-pill">InDesign</span>
+          <span class="tool-pill">Lightroom</span>
+          <span class="tool-pill">Python</span>
+          <span class="tool-pill">LangChain</span>
+          <span class="tool-pill">OpenAI API</span>
+          <span class="tool-pill">Claude API</span>
+          <span class="tool-pill">Hugging Face</span>
+          <span class="tool-pill">Pinecone</span>
+          <span class="tool-pill">n8n</span>
+          <span class="tool-pill">Make.com</span>
+          <span class="tool-pill">Zapier</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- PHILOSOPHY BANNER -->
+    <div class="philosophy-banner">
+      <div class="philosophy-inner">
+        <h3>"Learning By Building"</h3>
+        <p>
+          Bhavesh prefers learning through execution rather than waiting until everything feels perfect. Experimenting with real projects, analyzing feedback, making mistakes, and continuously iterating—combining raw creative energy with emerging technologies.
+        </p>
+      </div>
+    </div>
+
+    <!-- CONTACT SECTION -->
+    <section id="contact">
+      <div class="contact-card">
+        <div class="eyebrow" style="justify-content: center;">Open for Collaborations & Work</div>
+        <h2>LET'S BUILD SOMETHING GREAT</h2>
+        <p>Available for video editing projects, graphic design, AI agent integrations, and creative tech discussions.</p>
+
+        <div class="social-links">
+          <a href="https://www.instagram.com/krishna_editz_9080/" target="_blank" class="social-btn">Instagram</a>
+          <a href="https://www.youtube.com/@editzby-krishna" target="_blank" class="social-btn">YouTube</a>
+          <a href="https://github.com/krishna9988240-glitch" target="_blank" class="social-btn">GitHub</a>
+          <a href="https://www.linkedin.com/in/bhavesh-kumar-80615935a/" target="_blank" class="social-btn">LinkedIn</a>
+          <a href="mailto:krishna9988240@gmail.com" class="social-btn">Email Me</a>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <p>© Bhavesh Kumar (Editz by Krishna) — Designed with Dark Blue & Purple Aesthetic</p>
+    </footer>
+
+  </div>
+
+  <!-- BACKGROUND SHAPES CANVAS ANIMATION SCRIPT -->
+  <script>
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+
+    let width, height;
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // 3D floating shape objects
+    const shapes = [];
+    const shapeCount = 25;
+    const colors = [
+      'rgba(59, 130, 246, ',   /* Dark Blue */
+      'rgba(168, 85, 247, ',  /* Purple */
+      'rgba(6, 182, 212, ',   /* Cyan */
+      'rgba(236, 72, 153, '   /* Pink */
+    ];
+
+    class FloatingShape {
+      constructor() {
+        this.reset();
+      }
+
+      reset() {
+        this.x = Math.random() * width;
+        this.y = Math.random() * height;
+        this.z = Math.random() * 0.8 + 0.2; // depth factor
+        this.size = (Math.random() * 30 + 15) * this.z;
+        this.vx = (Math.random() - 0.5) * 0.4;
+        this.vy = (Math.random() - 0.5) * 0.4;
+        this.rotX = Math.random() * Math.PI * 2;
+        this.rotY = Math.random() * Math.PI * 2;
+        this.vRotX = (Math.random() - 0.5) * 0.01;
+        this.vRotY = (Math.random() - 0.5) * 0.01;
+        this.colorBase = colors[Math.floor(Math.random() * colors.length)];
+        this.alpha = (Math.random() * 0.35 + 0.15) * this.z;
+        this.type = Math.floor(Math.random() * 3); // 0: Cube, 1: Tetrahedron, 2: Dotted Ring
+      }
+
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.rotX += this.vRotX;
+        this.rotY += this.vRotY;
+
+        if (this.x < -50 || this.x > width + 50 || this.y < -50 || this.y > height + 50) {
+          this.reset();
+        }
+      }
+
+      draw() {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        
+        ctx.strokeStyle = this.colorBase + this.alpha + ')';
+        ctx.fillStyle = this.colorBase + (this.alpha * 0.2) + ')';
+        ctx.lineWidth = 1.5 * this.z;
+
+        if (this.type === 0) { // Wireframe Cube
+          let s = this.size;
+          ctx.beginPath();
+          ctx.rect(-s/2, -s/2, s, s);
+          ctx.stroke();
+          ctx.fill();
+          // Inner 3D offset effect
+          ctx.beginPath();
+          ctx.rect(-s/4, -s/4, s, s);
+          ctx.stroke();
+        } else if (this.type === 1) { // Triangle / Pyramid
+          let s = this.size;
+          ctx.beginPath();
+          ctx.moveTo(0, -s);
+          ctx.lineTo(s, s);
+          ctx.lineTo(-s, s);
+          ctx.closePath();
+          ctx.stroke();
+          ctx.fill();
+        } else { // 3D Dotted Shapes
+          let dots = 8;
+          let r = this.size;
+          for (let i = 0; i < dots; i++) {
+            let angle = (i / dots) * Math.PI * 2 + this.rotX;
+            let dx = Math.cos(angle) * r;
+            let dy = Math.sin(angle) * (r * 0.5); // Tilt
+            ctx.beginPath();
+            ctx.arc(dx, dy, 2.5 * this.z, 0, Math.PI * 2);
+            ctx.fillStyle = this.colorBase + (this.alpha * 1.5) + ')';
+            ctx.fill();
+          }
+        }
+
+        ctx.restore();
+      }
+    }
+
+    for (let i = 0; i < shapeCount; i++) {
+      shapes.push(new FloatingShape());
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, width, height);
+
+      // Soft ambient background gradient glow
+      let grad = ctx.createRadialGradient(width*0.5, height*0.3, 10, width*0.5, height*0.3, width*0.8);
+      grad.addColorStop(0, 'rgba(23, 29, 51, 0.4)');
+      grad.addColorStop(1, 'rgba(7, 9, 19, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+
+      shapes.forEach(shape => {
+        shape.update();
+        shape.draw();
+      });
+
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    // ---------- TIMELINE PLAYHEAD ON SCROLL ----------
+    window.addEventListener('scroll', () => {
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const scrolled = window.scrollY;
+      const progress = Math.min(Math.max((scrolled / docHeight) * 100, 0), 100);
+
+      document.getElementById('timeline-fill').style.width = progress + '%';
+      document.getElementById('timeline-playhead').style.left = progress + '%';
+
+      // Update timer display
+      let totalSec = Math.floor((progress / 100) * 180);
+      let mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
+      let secs = String(totalSec % 60).padStart(2, '0');
+      let ms = String(Math.floor((progress % 1) * 99)).padStart(2, '0');
+      document.getElementById('timeline-time').innerText = `00:${mins}:${secs}:${ms}`;
+    });
+
+    function scrollToSec(id) {
+      document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+    }
+  </script>
+</body>
+</html>
